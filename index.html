@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кассета</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#cfdcd8;--ink:#1d2b30;--paper:#fbfaf3;--paper-ink:#23333a;--line:#9fbcc4;--accent:#b8364a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#142226;--ink:#e3eeeb;--paper:#223338;--paper-ink:#e8f0ea;--line:#46656d;--accent:#ff8594}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 16px;background:var(--bg);color:var(--ink);font:16px 'PT Sans',sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#tape{width:min(700px,100%);padding:0;border:0;background:none;filter:drop-shadow(0 14px 14px #0005);transition:transform .25s,width .4s}
+#tape:hover{transform:rotate(-1.5deg) scale(1.02)}
+#tape svg{display:block;width:100%}
+.hand{font-family:'Caveat','Segoe Print',cursive;font-weight:700}
+.reel{transform-box:fill-box;transform-origin:center}
+.playing .reel{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.open #tape{width:min(450px,80%)}
+#card{width:min(440px,100%);display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:.5s}
+body.open #card{grid-template-rows:1fr;opacity:1;visibility:visible}
+#card>div{overflow:hidden}
+.paper{background:var(--paper);color:var(--paper-ink);padding:16px 20px;border-top:10px solid var(--accent)}
+h1{margin:0 0 8px;font-size:2rem}
+ol{margin:0;padding:0;list-style:none}
+li button{width:100%;display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;font-size:1.4rem}
+li button[aria-current=true]{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.controls button,.controls label{padding:8px 14px;border:2px solid var(--paper-ink);border-radius:4px;background:none;color:inherit;cursor:pointer}
+input[type=file]{position:absolute;opacity:0;width:1px}
+.controls label:focus-within{outline:3px solid var(--accent)}
+#status{min-height:1.4em;margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#ring{display:block;width:44px;margin-left:auto}
+#ring:hover{transform:rotate(12deg) scale(1.15)}
+body{
+  background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)),
+    url("fon.png") center/cover fixed;
+  color:#1d2b30;
+}
+.paper{
+  background:rgba(255,255,255,.6);
+  color:#23333a;
+  border-top:none;
+  border-radius:12px;
+}
+.paper .hand{
+  font-family:'Courier New',monospace;
+  font-weight:400;
+}</style>
+</head>
+<body>
+<button id="tape" aria-expanded="false" aria-label="Открыть кассету с плейлистом">
+<img src="cassette.png" alt="" style="display:block;width:100%">
+</button>
+<p id="hint">Нажми на кассету, чтобы открыть</p>
+
+<main id="card"><div><div class="paper">
+  <h1 class="hand">Плейлист</h1>
+  <ol id="list"></ol>
+  <div class="controls">
+    <button id="toggle">Играть</button>
+    <button id="next">Следующий</button>
+    <label>Добавить свои mp3<input id="files" type="file" accept="audio/*" multiple></label>
+  </div>
+  <p id="status" role="status"></p>
+  <a id="ring" href="predlozhenie.html" target="_blank" aria-label="Колечко"><img src="ring.png" alt="" style="display:block;width:100%"></a>
+</div></div></main>
+
+<script>
+// Твои песни: положи mp3 рядом с этим файлом и впиши путь в src
+let tracks = [
+  {title: "Александр Башлачёв — Время колокольчиков", src: "Aleksandr_Bashlachjov_-_Vremya_kolokolchikov_79467897.mp3"},
+  {title: "АукцЫон — Хомба", src: "Aukcyon_-_KHomba_80055776.mp3"},
+  {title: "Би-2 — Вечная любовь", src: "Bi_2_Vechnaya_lyubov_Rimskij_papa_razbil_vse_ikony_i_SAM_vzorval_Vatikan_Muchaya_zrenie_icshet_znameniya__(bober.icu).mp3"},
+  {title: "Cigarettes After Sex — Apocalypse", src: "Cigarettes After Sex_Apocalypse_153472120_456241316.mp3"},
+  {title: "Немного Нервно — Просто держи меня за руку", src: "Nemnogo_nervno_-_Prosto_derzhi_menya_za_ruku_55742217.mp3"},
+  {title: "Пикник — Кем бы ты ни был", src: "Piknik_-_Kem_by_ty_ni_byl_79421055.mp3"},
+  {title: "pyrokinesis — аморе аморе", src: "pyrokinesis_аморе аморе_153472120_456241104.mp3"},
+  {title: "pyrokinesis — её влюбленные глаза", src: "pyrokinesis_её влюбленные глаза_-2001493475_134493475.mp3"},
+  {title: "Янка Дягилева — У нас будут дети", src: "YAnka_Dyageleva_-_U_nas_budut_deti_63501348.mp3"},
+  {title: "Янка Дягилева — Песенка про паучков", src: "YAnka_Dyagileva_-_Pesenka_pro_pauchkov_54206014.mp3"},
+  {title: "Алые башмаки", src: "алые башмаки.mp3"},
+  {title: "Веня Д'ркин — Бесимся", src: "Веня Д-ркин_Бесимся_347640066_456239629.mp3"},
+  {title: "И. Бродский — Художник (СолоИНК)", src: "И. Бродский - Художник (1961)_CолоИНК_694957975_456239294.mp3"},
+  {title: "Инкскарабз-бэнд в гостях у Салазара", src: "инкскарабз-бэнд-в-гостях-у-Салазара.mp3"},
+  {title: "Канцлер Ги, Bregan D'Ert — Рамзесу II", src: "Канцлер ГИ, Bregan D'Ert_Рамзесу II_474499258_456775193.mp3"},
+  {title: "Канцлер Ги — Полынь и ковыль", src: "Канцлер ГИ_Полынь и ковыль_694957975_456239344.mp3"},
+  {title: "Король и Шут — Танец злобного гения", src: "Король и Шут_Танец злобного гения_474499147_456346376.mp3"},
+  {title: "Наутилус Помпилиус — Солнце", src: "Наутилус Помпилиус_Солнце_153472120_456241181.mp3"},
+  {title: "Ночные Снайперы — Я сижу у окна", src: "Ночные Снайперы_Я сижу у окна (Бродский)_153472120_456240018.mp3"},
+  {title: "Пикник — Египтянин", src: "Пикник_Египтянин_371745449_456375982.mp3"},
+  {title: "Полька бражника", src: "полька бражника.mp3"},
+  {title: "Электрофорез feat. superkomfort — Фотограф", src: "Электрофорез feat superkomfort - Фотограф (hitmo.net).mp3"},
+];
+
+const $ = id => document.getElementById(id);
+const audio = new Audio();
+let current = -1;
+
+function render() {
+  $("list").replaceChildren(...tracks.map((t, i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.className = "hand";
+    b.textContent = `${i + 1}. ${t.title}`;
+    b.setAttribute("aria-current", i === current);
+    b.onclick = () => play(i);
+    li.append(b);
+    return li;
+  }));
+}
+
+function play(i) {
+  current = i;
+  render();
+  audio.pause();
+  if (!tracks[i].src) {
+    $("status").textContent = "У этого трека нет файла. Добавь mp3 кнопкой ниже списка.";
+    return;
+  }
+  $("status").textContent = "";
+  audio.src = tracks[i].src;
+  audio.play().catch(() => $("status").textContent = "Не удалось проиграть. Проверь путь к файлу.");
+}
+
+audio.onplay = () => { $("tape").classList.add("playing"); $("toggle").textContent = "Пауза"; };
+audio.onpause = () => { $("tape").classList.remove("playing"); $("toggle").textContent = "Играть"; };
+audio.onended = () => play((current + 1) % tracks.length);
+audio.onerror = () => $("status").textContent = "Файл не найден. Проверь путь в src.";
+
+$("toggle").onclick = () => {
+  if (!audio.paused) audio.pause();
+  else if (audio.src && tracks[current]?.src) audio.play();
+  else play(Math.max(current, 0));
+};
+$("next").onclick = () => play((current + 1) % tracks.length);
+$("files").onchange = e => {
+  const added = [...e.target.files].map(f => ({title: f.name.replace(/\.[^.]+$/, ""), src: URL.createObjectURL(f)}));
+  if (!added.length) return;
+  const first = tracks.filter(t => t.src).length;
+  tracks = [...tracks.filter(t => t.src), ...added];
+  play(first);
+};
+$("tape").onclick = () => {
+  const open = document.body.classList.toggle("open");
+  $("tape").setAttribute("aria-expanded", open);
+  $("tape").setAttribute("aria-label", open ? "Закрыть плейлист" : "Открыть кассету с плейлистом");
+  $("hint").textContent = open ? "Нажми на кассету, чтобы закрыть" : "Нажми на кассету, чтобы открыть";
+};
+render();
+</script>
+</body>
+</html>
